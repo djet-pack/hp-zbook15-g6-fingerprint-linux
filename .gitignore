@@ -1,0 +1,6 @@
+# build/install working tree
+.fp-build/
+spq/
+*.exe
+*.xpfwext
+output/
