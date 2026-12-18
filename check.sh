@@ -14,11 +14,15 @@ else
 fi
 
 echo "2) libfprint in use:"
-LP=$(ldconfig -p | grep -m1 "libfprint-2.so.2" | awk '{print $NF}')
+LD=ldconfig; command -v ldconfig >/dev/null || LD=/sbin/ldconfig
+LP=$($LD -p 2>/dev/null | grep -m1 "libfprint-2.so.2" | awk '{print $NF}')
 if [[ -n "$LP" ]]; then ok "$LP"; else warn "libfprint not found"; fi
-case "$LP" in /usr/local/*) ok "custom /usr/local build (MR !626) is active" ;;
-  *) warn "distro libfprint active — no 06cb:00b7 support; run install.sh" ;;
-esac
+if [[ -e /usr/local/lib/x86_64-linux-gnu/libfprint-2.so.2 || -e /usr/local/lib/libfprint-2.so.2 ]]; then
+  ok "custom /usr/local build (MR !626) installed"
+  [[ "$LP" == /usr/local/* ]] && ok "and active via ldconfig" || warn "present but NOT preferred by ldconfig"
+elif [[ -n "$LP" ]]; then
+  warn "distro libfprint active — no 06cb:00b7 support; run install.sh"
+fi
 
 echo "3) Firmware extension:"
 if [[ -f /usr/share/libfprint/validity/6_07f_hp_cmit_mis_qm.xpfwext ]]; then
@@ -34,12 +38,7 @@ else
   warn "missing — run install.sh step 3"
 fi
 
-echo "5) fprintd:"
-if systemctl is-active -q fprintd 2>/dev/null || systemctl is-active -q fprintd.service; then
-  ok "service running"
-else
-  warn "service not running: sudo systemctl restart fprintd"
-fi
+echo "5) fprintd (D-Bus activated, may sleep when idle):"
 fprintd-list "$USER" 2>&1 | tail -1
 
 echo "6) PAM:"
